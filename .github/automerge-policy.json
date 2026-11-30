@@ -1,0 +1,17 @@
+{
+  "dryRun": true,
+  "requireAgentAudit": true,
+  "allowedBranchPrefixes": ["bot/"],
+  "optInLabel": "automerge",
+  "blockLabels": ["needs-human", "do-not-merge", "skip-automerge"],
+  "maxChangedFiles": 10,
+  "maxChangedLines": 500,
+  "blockedPaths": [
+    ".github/**",
+    "**/CODEOWNERS",
+    "justfile",
+    "conformance/envoy-versions.json",
+    "**/go.mod",
+    "**/go.sum"
+  ]
+}

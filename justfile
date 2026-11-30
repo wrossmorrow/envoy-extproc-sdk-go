@@ -28,6 +28,24 @@ check-tidy:
 format:
     go fmt ./...
 
+# fail if any Go files are not formatted
+fmt-check:
+    test -z "$(gofmt -l .)"
+
+# run fast formatting, vet, build, and race unit-test checks (no Docker required)
+check: fmt-check
+    go vet ./...
+    (cd examples && go vet ./...)
+    (cd test && go vet ./...)
+    (cd conformance && go vet ./...)
+    go build -o /dev/null ./...
+    (cd examples && go build -o /dev/null ./...)
+    (cd test && go build -o /dev/null ./...)
+    (cd conformance && go build -o /dev/null ./...)
+    go test -race ./...
+    (cd examples && go test -race ./...)
+    (cd conformance && go test -short ./...)
+
 # run linter
 lint:
     golangci-lint run ./...
