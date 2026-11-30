@@ -1,0 +1,52 @@
+name: Agent Automerge
+
+on:
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to evaluate for policy-gated automerge
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
+concurrency:
+  group: agent-automerge-${{ inputs.pr_number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  automerge:
+    name: "Automerge PR #${{ inputs.pr_number || github.event.pull_request.number }}"
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'pull_request_review' &&
+          github.event.review.state == 'approved' &&
+          github.event.pull_request.state == 'open' &&
+          !github.event.pull_request.draft &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.review.user.login != github.event.pull_request.user.login &&
+          (
+            (vars.AGENT_REVIEW_BOT_LOGIN != '' && github.event.review.user.login == vars.AGENT_REVIEW_BOT_LOGIN) ||
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)
+          )
+        )
+      }}
+    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-automerge.yml@v0.1.3
+    with:
+      review-runner: envoy-extproc-sdk-go-review
+      pr-number: ${{ format('{0}', inputs.pr_number || github.event.pull_request.number) }}
+      event-name: ${{ github.event_name }}
+      review-bot-login: ${{ vars.AGENT_REVIEW_BOT_LOGIN }}
+      review-login: ${{ github.event.review.user.login || '' }}
+      review-commit-id: ${{ github.event.review.commit_id || '' }}
+      merge-bot-app-id: ${{ vars.MERGE_BOT_APP_ID }}
+      policy-path: .github/automerge-policy.json
+    secrets:
+      MERGE_BOT_PRIVATE_KEY: ${{ secrets.MERGE_BOT_PRIVATE_KEY }}

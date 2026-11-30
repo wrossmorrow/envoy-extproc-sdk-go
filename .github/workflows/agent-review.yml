@@ -1,0 +1,76 @@
+name: Agent Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**/*.md'
+      - '.gitignore'
+      - 'docs/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: agent-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      ${{
+        !github.event.pull_request.draft &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]' &&
+        github.actor != 'renovate[bot]' &&
+        !contains(github.event.pull_request.labels.*.name, 'skip-agent-review') &&
+        !contains(github.event.pull_request.title, '[skip review]')
+      }}
+    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-review.yml@v0.1.3
+    with:
+      runner: envoy-extproc-sdk-go-review
+      instructions: |
+        Review the PR diff against ${{ github.base_ref }}.
+        Deterministic checks (go build across all modules, go vet with shadow,
+        go test -race, conformance short tests, and Docker integration tests)
+        already run in CI—do NOT spend turns repeating style or formatting nits.
+
+        Focus strictly on HIGH-SIGNAL issues:
+        1. Envoy ext_proc v3 protocol & stream correctness:
+           - Verify phase state transitions and ProcessingResponse wire semantics
+             (HeaderMutation, HeaderAppendAction, BodyMutation, ClearRouteCache,
+             ModeOverride, DynamicMetadata, OverrideMessageTimeout, ImmediateResponse).
+           - Verify ObservabilityMode response suppression, request_header_mode: SKIP
+             handling, stream EOF / codes.Canceled teardown, and AbortOnProcessorFailure
+             vs continue-on-error behavior.
+        2. Concurrency, shared state & race conditions:
+           - Look for per-stream RequestContext isolation bugs, unintended map/slice
+             aliasing across phases (AllHeaders, Metadata, Attributes, data), unsafe
+             Prometheus metric updates, graceful Close() races, or data races in
+             GenericExtProcServer and examples.
+        3. Nil safety, panics & cross-module consistency:
+           - Nil-pointer dereferences on optional Envoy protobuf sub-messages
+             (HttpHeaders, HttpBody, HttpTrailers, ProtocolConfig, MetadataContext),
+             raw non-UTF-8 header byte handling, unhandled error drops, or broken
+             invariants across the root SDK, examples/, test/, and conformance/.
+
+        Do NOT report:
+        - Missing unit tests or test coverage gaps unless a core ext_proc protocol
+          invariant or concurrency safety requirement is completely untested.
+        - Missing documentation in README.md, MIGRATION.md, or CONFORMANCE.md.
+        - Theoretical input sanitization or cosmetic naming nits that cannot cause
+          real failures in Envoy/gRPC traffic.
+
+        Severity rules:
+        - `error`: Only for concrete logic bugs, runtime panics, ext_proc protocol
+          violations, or data races.
+        - `warning`: Plausible edge cases, resource/goroutine leaks, or subtle
+          behavior regressions under normal Envoy configurations.
+        - Do NOT emit `info`-level findings for documentation, style, or hypothetical
+          future improvements.
+
+        For small, locally verified fixes inside a single diff hunk, you may include a
+        "suggestion" (and optional "startLine" < "line") on the inline comment.
+      fail-on: error
+      output: suggest
