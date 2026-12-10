@@ -41,7 +41,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: wrossmorrow/github-agent-runner/action@v0.1.3
+      - uses: wrossmorrow/github-agent-runner/action@v0.2.8
         with:
           instructions: |
             Inspect the commits and actual code diff between the previous release tag

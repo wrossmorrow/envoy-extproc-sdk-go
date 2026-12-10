@@ -27,7 +27,7 @@ jobs:
         !contains(github.event.pull_request.labels.*.name, 'skip-agent-review') &&
         !contains(github.event.pull_request.title, '[skip review]')
       }}
-    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-review.yml@v0.1.3
+    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-review.yml@v0.2.8
     with:
       runner: envoy-extproc-sdk-go-review
       instructions: |
