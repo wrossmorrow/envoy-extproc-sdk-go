@@ -65,7 +65,7 @@ jobs:
           )
         )
       }}
-    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-fix-pr.yml@v0.1.3
+    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-fix-pr.yml@v0.2.8
     with:
       runner: envoy-extproc-sdk-go-author
       pr-number: ${{ format('{0}', inputs.pr_number || github.event.pull_request.number || github.event.issue.number) }}

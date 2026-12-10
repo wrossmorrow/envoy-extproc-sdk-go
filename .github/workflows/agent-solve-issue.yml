@@ -41,7 +41,7 @@ jobs:
           startsWith(github.event.comment.body, '/solve')
         )
       }}
-    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-solve-issue.yml@v0.1.3
+    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-solve-issue.yml@v0.2.8
     with:
       runner: envoy-extproc-sdk-go-author
       issue-number: ${{ format('{0}', inputs.issue_number || github.event.issue.number) }}

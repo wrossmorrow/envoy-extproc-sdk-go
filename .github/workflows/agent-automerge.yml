@@ -38,7 +38,7 @@ jobs:
           )
         )
       }}
-    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-automerge.yml@v0.1.3
+    uses: wrossmorrow/github-agent-runner/.github/workflows/reusable-automerge.yml@v0.2.8
     with:
       review-runner: envoy-extproc-sdk-go-review
       pr-number: ${{ format('{0}', inputs.pr_number || github.event.pull_request.number) }}
